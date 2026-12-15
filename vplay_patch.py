@@ -5,7 +5,9 @@ import sys, os
 R = os.path.dirname(os.path.abspath(__file__)); body = open(os.path.join(R, 'vplay_canon.js'), encoding='utf-8').read()
 for p in sys.argv[1:]:
     s = open(p, encoding='utf-8').read(); i = s.index('id="vplay-js"'); a = s.index('>', i) + 1; b = s.index('</script>', a)
-    old = s[a:b]; n = s.count(old); s = s.replace(old, body)
+    old = s[a:b]
+    if not old.strip() or not body.strip(): print(p, '건너뜀: 재생 코드가 비어 있음(빈 글자를 바꾸면 파일이 망가짐)'); continue
+    n = s.count(old); s = s.replace(old, body)
     s = s.replace('<\\/script></script>\n</body></html></script><script>(function(){var bs=', '<\\/script>\n</body></html></script><script>(function(){var bs=')
     s = s.replace('fix()})()<style id="vplay-css">', 'fix()})()<\\/script><style id="vplay-css">')
     open(p, 'w', encoding='utf-8').write(s); print(p, 'vplay 교체', n)

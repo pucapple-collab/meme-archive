@@ -11,7 +11,20 @@ idx_p = os.path.join(R, 'index.html'); meta_p = os.path.join(R, 'archive', 'issu
 issues = json.load(open(meta_p, encoding='utf-8')) if os.path.exists(meta_p) else []
 old = open(idx_p, encoding='utf-8').read()
 BAR = re.compile(r'<div id="issuebar".*?</div>', re.S)
-if prev and 'id="vplay-js"' in old:
+# 안전장치(2026-12-15): 지금 index.html이 몇 호인지 제목으로 확인한다.
+#  - 이미 새 호(num)면 '다시 발행'으로 보고 지난 호로 옮기지 않는다(전에는 새 호가 지난 호 자리를 덮어썼음).
+#  - 이전 호(prev)도 새 호도 아니거나 재생 코드 표시가 없으면 멈춘다(전에는 옮기지 않고 그냥 덮어써서 지난 호가 사라질 수 있었음).
+_t = re.search(r'<title>[^<]*?(\d+)호', old); cur_no = _t.group(1) if _t else None
+num = num.rstrip('호'); prev = (prev if prev.endswith('호') else prev + '호') if prev else None
+if not os.path.exists(src): sys.exit('멈춤: 새 공유용 HTML이 없음 ' + src)
+if cur_no == num:
+    print('지금 index.html이 이미 %s호 → 다시 발행(지난 호로 옮기지 않음)' % num); prev = None
+elif prev:
+    if cur_no and cur_no + '호' != prev: sys.exit('멈춤: 지금 index.html은 %s호인데 이전 호를 %s로 주었음' % (cur_no, prev))
+    if 'id="vplay-js"' not in old: sys.exit('멈춤: 지금 index.html에 재생 코드 표시(vplay-js)가 없어 지난 호로 옮길 수 없음. 옮기지 않고 덮어쓰면 %s가 사라짐' % prev)
+else:
+    sys.exit('멈춤: 이전 호 이름이 없음. 지금 index.html(%s호)을 덮어쓰면 사라짐. 사용: publish_week.py <새 호> <HTML> <이전 호>' % cur_no)
+if prev:
     d = os.path.join(R, 'archive', prev); os.makedirs(d, exist_ok=True)
     a = BAR.sub('', old).replace('src="thumbs/', 'src="../../thumbs/')
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(a)
